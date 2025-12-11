@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>女性荷爾蒙互動分析系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fcf9f6; /* 溫暖的米白色 */
+            color: #57534e; /* 暖灰字體 */
+        }
+
+        /* 柔和的滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1;
+            border-radius: 4px;
+        }
+
+        /* 節點基礎樣式 */
+        .node-card {
+            transition: all 0.5s ease-in-out;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 狀態動畫與樣式 */
+        /* 1. 正常：淡綠光暈呼吸 */
+        .status-normal {
+            background-color: #ecfdf5; /* emerald-50 */
+            border: 2px solid #a7f3d0; /* emerald-200 */
+            box-shadow: 0 0 15px rgba(167, 243, 208, 0.4);
+            animation: breathe 3s infinite ease-in-out;
+        }
+
+        @keyframes breathe {
+            0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); transform: scale(1); }
+            50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.5); transform: scale(1.02); }
+        }
+
+        /* 2. Primary：紅色微抖動 */
+        .status-primary {
+            background-color: #fef2f2; /* red-50 */
+            border: 2px solid #f87171; /* red-400 */
+            box-shadow: 0 4px 20px rgba(248, 113, 113, 0.3);
+            animation: shake 0.5s infinite linear;
+            animation-iteration-count: 3;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        /* 3. Secondary：橘色亮框 */
+        .status-secondary {
+            background-color: #fff7ed; /* orange-50 */
+            border: 2px solid #fb923c; /* orange-400 */
+            box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.1);
+        }
+
+        /* 4. Downstream：灰色降低透明度 */
+        .status-downstream {
+            background-color: #f5f5f5;
+            border: 1px solid #d4d4d4;
+            opacity: 0.7;
+            filter: grayscale(0.3);
+        }
+
+        /* Checkbox 美化 */
+        .custom-checkbox:checked + div {
+            background-color: #f0fdf4;
+            border-color: #86efac;
+            color: #166534;
+        }
+        
+        .custom-checkbox:checked + div::after {
+            content: '✓';
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            font-weight: bold;
+        }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-stone-50 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-stone-700 tracking-wide">女性荷爾蒙・身心平衡地圖</h1>
+                <p class="text-sm text-stone-500 mt-1">溫柔聆聽身體的聲音，找出失衡的源頭</p>
+            </div>
+            <button onclick="resetAll()" class="text-sm text-stone-400 hover:text-stone-600 underline decoration-dotted">
+                重新開始
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 md:p-8 space-y-12 max-w-7xl mx-auto w-full">
+
+        <!-- 區域一：荷爾蒙流程圖 -->
+        <section id="flowchart-area" class="bg-white rounded-3xl p-6 md:p-10 shadow-xl shadow-stone-100/50 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-rose-100 via-purple-100 to-teal-100"></div>
+            
+            <h2 class="text-lg font-medium text-stone-600 mb-8 flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-rose-300"></span> 
+                荷爾蒙互動網絡
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-y-12 md:gap-x-4 relative">
+                
+                <!-- Row 1: Neuro -->
+                <div class="md:col-span-4 flex justify-center">
+                    <div id="node-Neuro" class="node-card w-full md:w-64 p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                        <h3 class="font-bold text-xl text-stone-700">Neuro</h3>
+                        <p class="text-sm text-stone-500 mt-1">情緒中樞</p>
+                        <p class="text-[10px] text-stone-400 mt-2">血清素、多巴胺、GABA</p>
+                    </div>
+                </div>
+
+                <!-- Row 2: GnRH -->
+                <div class="md:col-span-4 flex justify-center">
+                    <div id="node-GnRH" class="node-card w-full md:w-64 p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                        <h3 class="font-bold text-xl text-stone-700">GnRH</h3>
+                        <p class="text-sm text-stone-500 mt-1">下視丘</p>
+                        <p class="text-[10px] text-stone-400 mt-2">啟動週期總司令</p>
+                    </div>
+                </div>
+
+                <!-- Row 3: Pituitary -->
+                <div class="md:col-span-4 flex justify-center">
+                    <div id="node-Pituitary" class="node-card w-full md:w-64 p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                        <h3 class="font-bold text-xl text-stone-700">Pituitary</h3>
+                        <p class="text-sm text-stone-500 mt-1">腦下垂體</p>
+                        <p class="text-[10px] text-stone-400 mt-2">FSH / LH / 泌乳激素</p>
+                    </div>
+                </div>
+
+                <!-- Row 4: The Triangle -->
+                <div class="md:col-span-4 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8 items-start">
+                    <!-- Ovary -->
+                    <div class="flex justify-center">
+                        <div id="node-Ovary" class="node-card w-full p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                            <h3 class="font-bold text-xl text-stone-700">Ovary</h3>
+                            <p class="text-sm text-stone-500 mt-1">卵巢</p>
+                            <p class="text-[10px] text-stone-400 mt-2">雌激素 / 黃體素</p>
+                        </div>
+                    </div>
+                    <!-- Thyroid -->
+                    <div class="flex justify-center order-last md:order-none">
+                        <div id="node-Thyroid" class="node-card w-full p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                            <h3 class="font-bold text-xl text-stone-700">Thyroid</h3>
+                            <p class="text-sm text-stone-500 mt-1">甲狀腺</p>
+                            <p class="text-[10px] text-stone-400 mt-2">T3 / T4 代謝激素</p>
+                        </div>
+                    </div>
+                    <!-- Cortisol -->
+                    <div class="flex justify-center">
+                        <div id="node-Cortisol" class="node-card w-full p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                            <h3 class="font-bold text-xl text-stone-700">Cortisol</h3>
+                            <p class="text-sm text-stone-500 mt-1">腎上腺</p>
+                            <p class="text-[10px] text-stone-400 mt-2">皮質醇 / 抗壓荷爾蒙</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 5: Metabolism -->
+                <div class="md:col-span-4 flex flex-col md:flex-row justify-center gap-4 md:gap-16">
+                    <div id="node-Insulin" class="node-card w-full md:w-64 p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                        <h3 class="font-bold text-xl text-stone-700">Insulin</h3>
+                        <p class="text-sm text-stone-500 mt-1">胰島素</p>
+                        <p class="text-[10px] text-stone-400 mt-2">能量儲存與合成</p>
+                    </div>
+                    <div id="node-Leptin" class="node-card w-full md:w-64 p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer hover:-translate-y-1 status-normal">
+                        <h3 class="font-bold text-xl text-stone-700">Leptin</h3>
+                        <p class="text-sm text-stone-500 mt-1">瘦素</p>
+                        <p class="text-[10px] text-stone-400 mt-2">飽足訊號</p>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-8 text-center text-xs text-stone-400">
+                <p>GnRH → Pituitary → Ovary｜Insulin & Leptin → Cortisol｜Ovary & Cortisol → Thyroid｜All → Neuro</p>
+            </div>
+        </section>
+
+        <!-- 區域二：檢驗異常輸入 -->
+        <section class="bg-white rounded-3xl p-6 md:p-10 shadow-lg border border-purple-50">
+            <h2 class="text-xl font-bold text-purple-800 mb-2">步驟 1：若您有檢驗報告，請勾選異常項目</h2>
+            <p class="text-sm text-stone-500 mb-6">如果沒有驗過血，此區可略過。</p>
+            
+            <!-- 直接使用 HTML 結構，方便修改文字與權重 -->
+            <!-- data-type: lab (Labs) -->
+            <!-- data-p: 主要影響 (Primary +3) -->
+            <!-- data-s: 次要影響 (Secondary +2) -->
+            <!-- data-d: 下游影響 (Downstream +1) -->
+            <div id="lab-inputs" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                
+                <!-- 甲狀腺 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Thyroid" data-s="Pituitary" data-d="Cortisol">
+                    <div class="input-card">甲狀腺素不足 (T3/FT3 偏低)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Thyroid" data-s="Pituitary" data-d="Ovary">
+                    <div class="input-card">甲狀腺刺激素偏高 (TSH 偏高)</div>
+                </label>
+
+                <!-- 腎上腺 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Cortisol" data-s="Neuro" data-d="Thyroid">
+                    <div class="input-card">壓力荷爾蒙過高 (Cortisol)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Cortisol" data-s="Pituitary" data-d="Thyroid">
+                    <div class="input-card">壓力荷爾蒙過低 (腎上腺疲勞)</div>
+                </label>
+
+                <!-- 卵巢 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Ovary" data-s="GnRH" data-d="Neuro">
+                    <div class="input-card">雌激素過低 (E2)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Ovary" data-s="Insulin" data-d="Thyroid">
+                    <div class="input-card">雌激素過高 (雌激素優勢)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Ovary" data-s="Cortisol" data-d="Neuro">
+                    <div class="input-card">黃體素偏低 (Progesterone)</div>
+                </label>
+
+                <!-- 代謝 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Insulin" data-s="Leptin" data-d="Ovary">
+                    <div class="input-card">胰島素阻抗 (血糖不穩)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Leptin" data-s="Insulin" data-d="GnRH">
+                    <div class="input-card">瘦素阻抗 (食慾失控)</div>
+                </label>
+
+                <!-- 中樞 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="GnRH" data-s="Leptin" data-d="Pituitary">
+                    <div class="input-card">下視丘訊號異常 (GnRH)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Pituitary" data-s="Thyroid" data-d="GnRH">
+                    <div class="input-card">泌乳激素過高 (Prolactin)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Pituitary" data-s="GnRH" data-d="Ovary">
+                    <div class="input-card">卵泡刺激素異常 (FSH偏低)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Pituitary" data-s="Insulin" data-d="Ovary">
+                    <div class="input-card">無排卵 (LH無高峰)</div>
+                </label>
+
+                <!-- 神經遞質 -->
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Neuro" data-s="Cortisol" data-d="Thyroid">
+                    <div class="input-card">快樂荷爾蒙偏低 (Serotonin)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Neuro" data-s="Ovary" data-d="Cortisol">
+                    <div class="input-card">放鬆物質偏低 (GABA)</div>
+                </label>
+                <label class="relative cursor-pointer group">
+                    <input type="checkbox" class="peer sr-only custom-checkbox" data-type="lab" data-p="Neuro" data-s="Thyroid" data-d="Pituitary">
+                    <div class="input-card">動力荷爾蒙偏低 (Dopamine)</div>
+                </label>
+
+            </div>
+        </section>
+
+        <!-- 區域三：症狀與生活事件 -->
+        <section class="grid md:grid-cols-2 gap-8">
+            <!-- 症狀 -->
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-rose-50">
+                <h2 class="text-xl font-bold text-rose-800 mb-2">步驟 2：身體有哪些不舒服？</h2>
+                <p class="text-sm text-stone-500 mb-6">誠實面對身體的感受。</p>
+                
+                <!-- data-type: sym (Symptoms) -->
+                <!-- P+2, S+1 -->
+                <div id="symptom-inputs" class="grid grid-cols-2 gap-3">
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Ovary" data-s="GnRH">
+                        <div class="input-card">熱潮紅 / 盜汗</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Ovary" data-s="Pituitary">
+                        <div class="input-card">經期混亂 / 沒來</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Thyroid" data-s="Cortisol">
+                        <div class="input-card">手腳極度冰冷</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Insulin" data-s="Cortisol">
+                        <div class="input-card">肚子囤積脂肪 (泳圈)</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Insulin" data-s="Neuro">
+                        <div class="input-card">極度想吃甜食 / 澱粉</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Neuro" data-s="Cortisol">
+                        <div class="input-card">焦慮 / 緊張感</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Cortisol" data-s="Neuro">
+                        <div class="input-card">腦袋停不下來</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Neuro" data-s="Cortisol">
+                        <div class="input-card">入睡困難 (失眠)</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Cortisol" data-s="Insulin">
+                        <div class="input-card">半夜 2-3 點醒來</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Neuro" data-s="Thyroid">
+                        <div class="input-card">心情低落 / 提不起勁</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Thyroid" data-s="Ovary">
+                        <div class="input-card">容易水腫</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="sym" data-p="Thyroid" data-s="Ovary">
+                        <div class="input-card">容易掉髮</div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 生活事件 -->
+            <div class="bg-white rounded-3xl p-6 md:p-8 shadow-lg border border-orange-50">
+                <h2 class="text-xl font-bold text-orange-800 mb-2">步驟 3：最近的生活狀態？</h2>
+                <p class="text-sm text-stone-500 mb-6">生活習慣是荷爾蒙的隱形推手。</p>
+                
+                <!-- data-type: life (Lifestyle) -->
+                <!-- P+2, S+1, D+1 -->
+                <div id="lifestyle-inputs" class="grid grid-cols-2 gap-3">
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="GnRH" data-s="Cortisol" data-d="Pituitary">
+                        <div class="input-card">經常熬夜 / 晚睡</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Insulin" data-s="Leptin" data-d="Ovary">
+                        <div class="input-card">常吃精緻甜食</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Insulin" data-s="Thyroid" data-d="Leptin">
+                        <div class="input-card">愛吃麵包麵食 (高澱粉)</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Leptin" data-s="Insulin" data-d="Cortisol">
+                        <div class="input-card">飲食油膩 / 高熱量</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Cortisol" data-s="Neuro" data-d="Thyroid">
+                        <div class="input-card">工作/生活壓力極大</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Neuro" data-s="GnRH" data-d="Leptin">
+                        <div class="input-card">睡眠品質差 / 淺眠</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Thyroid" data-s="Insulin" data-d="Leptin">
+                        <div class="input-card">幾乎不運動</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Cortisol" data-s="GnRH" data-d="Ovary">
+                        <div class="input-card">過度劇烈運動</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Cortisol" data-s="Neuro" data-d="Pituitary">
+                        <div class="input-card">咖啡因攝取過多</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="GnRH" data-s="Neuro" data-d="Pituitary">
+                        <div class="input-card">睡前滑手機 (藍光)</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Ovary" data-s="Insulin" data-d="Cortisol">
+                        <div class="input-card">頻繁飲酒</div>
+                    </label>
+                    <label class="relative cursor-pointer group">
+                        <input type="checkbox" class="peer sr-only custom-checkbox" data-type="life" data-p="Neuro" data-s="Cortisol" data-d="GnRH">
+                        <div class="input-card">長期處於焦慮環境</div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- 浮動按鈕區 -->
+        <div class="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-md border-t border-stone-200 p-4 z-40 flex justify-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+            <button onclick="analyzeAll()" class="bg-gradient-to-r from-rose-400 to-purple-400 hover:from-rose-500 hover:to-purple-500 text-white font-bold py-3 px-12 rounded-full shadow-lg transform transition hover:scale-105 active:scale-95 text-lg">
+                分析我的關鍵卡住點
+            </button>
+        </div>
+
+        <div class="h-20"></div> <!-- Spacer for fixed button -->
+
+    </main>
+
+    <!-- Modal 彈跳視窗 -->
+    <div id="result-modal" class="fixed inset-0 bg-stone-900/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="p-8">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-stone-800">分析結果</h2>
+                        <p class="text-sm text-stone-500">這只是初步推論，請溫柔地接納現在的自己。</p>
+                    </div>
+                    <button onclick="closeModal()" class="text-stone-400 hover:text-stone-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 結果內容區 -->
+                <div id="analysis-body" class="space-y-6">
+                    <!-- 動態插入 -->
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-stone-100">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amber-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <p class="text-xs text-amber-800 leading-relaxed">
+                            <strong>安全聲明：</strong> 本工具僅作為衛教輔助與自我覺察使用，背後演算法基於功能醫學邏輯推演，但<strong>不能取代專業醫療診斷</strong>。若您有嚴重不適或數值異常，請務必諮詢專業醫師。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <button onclick="closeModal()" class="bg-stone-100 hover:bg-stone-200 text-stone-600 py-2 px-8 rounded-full font-medium transition">
+                        我知道了，回到圖表
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 為了讓 HTML 更整潔，將通用樣式提取到這裡 -->
+    <style>
+        .input-card {
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e7e5e4; /* stone-200 */
+            background-color: #fafaf9; /* stone-50 */
+            color: #57534e; /* stone-600 */
+            transition: all 0.2s;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500;
+        }
+        @media (min-width: 768px) {
+            .input-card { padding: 1rem; }
+        }
+        .group:hover .input-card {
+            background-color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+
+    <script>
+        // --- 1. 節點定義與中文對照 ---
+
+        const NODES = ['GnRH', 'Pituitary', 'Ovary', 'Thyroid', 'Cortisol', 'Insulin', 'Leptin', 'Neuro'];
+        
+        // 中文名稱對照表 (用於分析報告顯示 - 全中文)
+        const NODE_NAMES_TW = {
+            'GnRH': '下視丘 (GnRH)',
+            'Pituitary': '腦下垂體',
+            'Ovary': '卵巢',
+            'Thyroid': '甲狀腺',
+            'Cortisol': '腎上腺 (皮質醇)',
+            'Insulin': '胰島素',
+            'Leptin': '瘦素',
+            'Neuro': '情緒中樞 (大腦)'
+        };
+
+        // --- 2. 核心算法 (修改為讀取 HTML data attributes) ---
+
+        function analyzeAll() {
+            // 1. Reset scores
+            let scores = {};
+            NODES.forEach(n => scores[n] = 0);
+
+            // 2. Iterate all checked boxes
+            const checkedInputs = document.querySelectorAll('input[type="checkbox"]:checked');
+
+            checkedInputs.forEach(input => {
+                const type = input.dataset.type; // lab, sym, life
+                const P = input.dataset.p; // Primary Node Name
+                const S = input.dataset.s; // Secondary Node Name
+                const D = input.dataset.d; // Downstream Node Name
+
+                let weightP = 0, weightS = 0, weightD = 0;
+
+                // Define weights based on type
+                if (type === 'lab') {
+                    weightP = 3; weightS = 2; weightD = 1;
+                } else if (type === 'sym') {
+                    weightP = 2; weightS = 1; weightD = 0; // Symptoms only affect P and S
+                } else if (type === 'life') {
+                    weightP = 2; weightS = 1; weightD = 1;
+                }
+
+                // Apply scores
+                if (P && scores.hasOwnProperty(P)) scores[P] += weightP;
+                if (S && scores.hasOwnProperty(S)) scores[S] += weightS;
+                if (D && scores.hasOwnProperty(D)) scores[D] += weightD;
+            });
+
+            console.log("Scores:", scores);
+            updateGraphVisuals(scores);
+            generateReport(scores);
+        }
+
+        // --- 3. 更新圖表視覺 ---
+
+        function updateGraphVisuals(scores) {
+            // Find max score to determine relative importance
+            const maxScore = Math.max(...Object.values(scores));
+
+            // Reset all nodes
+            NODES.forEach(node => {
+                const el = document.getElementById(`node-${node}`);
+                el.className = 'node-card w-full p-4 rounded-2xl border bg-stone-50 text-center cursor-pointer transition-all duration-500'; // Base classes
+                // Reset responsive width classes specifically
+                if (['Neuro', 'GnRH', 'Pituitary', 'Insulin', 'Leptin'].includes(node)) {
+                     el.classList.add('md:w-64');
+                }
+                
+                const score = scores[node];
+                
+                if (score === 0) {
+                    el.classList.add('status-normal');
+                } else if (score === maxScore && maxScore > 0) {
+                    el.classList.add('status-primary');
+                } else if (score >= maxScore * 0.6 && maxScore > 0) {
+                    el.classList.add('status-secondary');
+                } else {
+                    el.classList.add('status-downstream');
+                }
+            });
+
+            // Scroll to top to see graph
+            document.getElementById('flowchart-area').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // --- 4. 產生報告與 Modal ---
+
+        function generateReport(scores) {
+            const sortedNodes = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+            const topNodes = sortedNodes.filter(n => n[1] > 0);
+            
+            const modalBody = document.getElementById('analysis-body');
+            let contentHtml = '';
+
+            if (topNodes.length === 0) {
+                contentHtml = `
+                    <div class="text-center py-8">
+                        <p class="text-xl text-stone-600 mb-2">您目前看起來非常平衡！</p>
+                        <p class="text-stone-400">沒有偵測到明顯的荷爾蒙失衡因子。請繼續保持健康的生活方式。</p>
+                    </div>
+                `;
+            } else {
+                // Determine Category
+                const primaryNode = topNodes[0][0];
+                let typeTitle = "混合型失衡";
+                let typeDesc = "多個系統互相影響，建議整體調理。";
+
+                if (['Cortisol', 'Neuro'].includes(primaryNode)) {
+                    typeTitle = "🌟 壓力情緒型";
+                    typeDesc = "您的神經與腎上腺系統正在過度運轉。身體處於「戰鬥或逃跑」模式，導致其他荷爾蒙被抑制。首要任務是「放鬆」與「睡眠」。";
+                } else if (['Insulin', 'Leptin', 'Thyroid'].includes(primaryNode)) {
+                    typeTitle = "🔥 代謝阻抗型";
+                    typeDesc = "能量代謝系統卡住了。胰島素或甲狀腺的訊號傳遞不順，導致脂肪囤積與疲勞。飲食調整（控糖、優質蛋白）是關鍵。";
+                } else if (['Ovary', 'GnRH', 'Pituitary'].includes(primaryNode)) {
+                    typeTitle = "🌸 週期荷爾蒙型";
+                    typeDesc = "生殖軸線（性荷爾蒙）波動較大。可能與更年期變化、經前症候群或排卵功能有關。";
+                }
+
+                contentHtml += `
+                    <div class="bg-purple-50 rounded-2xl p-6 mb-6 border border-purple-100">
+                        <h3 class="font-bold text-lg text-purple-900 mb-2">您的型態：${typeTitle}</h3>
+                        <p class="text-purple-700 leading-relaxed">${typeDesc}</p>
+                    </div>
+
+                    <h4 class="font-bold text-stone-700 mb-4">失衡節點權重分析：</h4>
+                    <div class="space-y-3">
+                `;
+
+                // List top 3-4 nodes
+                topNodes.slice(0, 4).forEach(([node, score], index) => {
+                    const width = Math.min((score / topNodes[0][1]) * 100, 100);
+                    let colorClass = index === 0 ? 'bg-rose-400' : (index === 1 ? 'bg-orange-400' : 'bg-stone-300');
+                    const nodeNameCN = NODE_NAMES_TW[node] || node;
+                    
+                    let advice = getAdvice(node);
+
+                    contentHtml += `
+                        <div class="bg-white border border-stone-100 rounded-xl p-4 shadow-sm">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-bold text-stone-700 text-lg">${nodeNameCN}</span>
+                                <span class="text-xs font-mono bg-stone-100 px-2 py-1 rounded text-stone-500">Score: ${score}</span>
+                            </div>
+                            <div class="w-full bg-stone-100 rounded-full h-2 mb-3">
+                                <div class="${colorClass} h-2 rounded-full transition-all duration-1000" style="width: ${width}%"></div>
+                            </div>
+                            <p class="text-sm text-stone-500"><span class="text-rose-500 font-medium">溫柔建議：</span>${advice}</p>
+                        </div>
+                    `;
+                });
+
+                contentHtml += `</div>`;
+            }
+
+            modalBody.innerHTML = contentHtml;
+            
+            // Show Modal
+            const modal = document.getElementById('result-modal');
+            const modalContent = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('result-modal');
+            const modalContent = document.getElementById('modal-content');
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function resetAll() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+            const scores = {};
+            NODES.forEach(n => scores[n] = 0);
+            updateGraphVisuals(scores);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getAdvice(node) {
+            const adviceMap = {
+                'Neuro': '給大腦一點喘息的空間。嘗試每天 5 分鐘的正念呼吸，補充鎂、維生素 B 群，並減少藍光刺激。',
+                'Cortisol': '您的腎上腺累了。請嚴格執行「早睡」，避免空腹喝咖啡，適度補充維生素 C 與適應原草本。',
+                'Thyroid': '代謝需要燃料。請確保攝取足夠的蛋白質與優質澱粉，避免過度節食，補充硒、鋅、碘。',
+                'Ovary': '呵護您的女性能量。補充十字花科蔬菜幫助代謝雌激素，月經期間多休息，攝取好油（Omega-3）。',
+                'Insulin': '血糖震盪是壓力的來源。嘗試「進食順序：纖維→蛋白→澱粉」，減少精緻糖，每餐維持七分飽。',
+                'Leptin': '修復飽足訊號。晚餐後不再進食，確保睡眠充足（瘦素在睡眠中分泌），避免高果糖玉米糖漿。',
+                'GnRH': '回歸自然的節律。多曬太陽調節生理時鐘，保持規律的作息與運動，讓中樞指揮官重新校準。',
+                'Pituitary': '平衡上下游的關鍵。減少環境荷爾蒙接觸，保持情緒平穩，這是連結大腦與腺體的橋樑。'
+            };
+            return adviceMap[node] || '多喝水，保持身心愉快。';
+        }
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
